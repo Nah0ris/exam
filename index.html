@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBMS Crash Course</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f3ef;
+  --white: #ffffff;
+  --black: #111111;
+  --ink: #1c1c1c;
+  --muted: #888;
+  --border: #dddbd2;
+  --green: #00c97a;
+  --orange: #ff6b35;
+  --yellow: #ffd000;
+  --blue: #0057ff;
+  --red: #ff2d55;
+  --teal: #00bcd4;
+  --pink: #ff3f80;
+  --sidebar: 270px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;display:flex;min-height:100vh;}
+
+/* ── SIDEBAR ── */
+#sb{width:var(--sidebar);background:var(--black);color:#fff;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;display:flex;flex-direction:column;z-index:200;transition:transform .3s;}
+.sb-brand{padding:20px 18px 14px;border-bottom:2px solid #222;}
+.sb-tag{display:inline-block;background:var(--orange);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;padding:3px 8px;border-radius:3px;margin-bottom:8px;text-transform:uppercase;letter-spacing:1.5px;}
+.sb-title{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;line-height:1.15;}
+.sb-sub{font-size:10px;color:#666;margin-top:3px;font-family:'IBM Plex Mono',monospace;}
+.xp-box{padding:12px 18px;border-bottom:2px solid #222;}
+.xp-top{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#777;margin-bottom:7px;}
+.xp-top b{color:var(--green);}
+.xp-rail{height:5px;background:#2a2a2a;border-radius:99px;overflow:hidden;}
+.xp-fill{height:100%;background:var(--green);border-radius:99px;width:0;transition:width .5s ease;}
+
+/* Category headers in sidebar */
+.sb-cat{padding:10px 18px 4px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#444;}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;border-left:3px solid transparent;font-size:0.78rem;color:#888;font-weight:500;transition:all .15s;line-height:1.3;}
+.sb-item:hover{background:#1a1a1a;color:#fff;}
+.sb-item.active{background:#1a1a1a;border-left-color:var(--green);color:#fff;}
+.sb-item.done{color:var(--green);}
+.sb-item.done .sn{background:var(--green);color:#000;}
+.sn{width:20px;height:20px;background:#2a2a2a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;flex-shrink:0;}
+.st{flex:1;}
+.sc{font-size:10px;opacity:0;color:var(--green);}
+.sb-item.done .sc{opacity:1;}
+
+/* ── MAIN ── */
+#main{margin-left:var(--sidebar);flex:1;min-width:0;}
+.topbar{background:var(--white);border-bottom:2px solid var(--border);padding:11px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.tb-left{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+.tb-left b{color:var(--ink);}
+.tb-right{display:flex;gap:8px;align-items:center;}
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;padding:5px 12px;border-radius:6px;border:2px solid var(--black);}
+.chip-y{background:var(--yellow);color:var(--black);}
+.chip-g{background:var(--green);color:var(--black);}
+.mbtn{display:none;background:var(--black);color:#fff;border:none;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:1rem;}
+
+/* ── HERO ── */
+.hero{background:var(--black);color:#fff;padding:40px 32px 36px;border-bottom:3px solid var(--black);position:relative;overflow:hidden;}
+.hero::after{content:'DBMS';position:absolute;right:-10px;bottom:-50px;font-family:'Syne',sans-serif;font-size:220px;font-weight:800;color:#1a1a1a;line-height:1;pointer-events:none;user-select:none;}
+.h-tag{display:inline-block;background:var(--red);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 10px;border-radius:4px;margin-bottom:14px;text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:800;line-height:1.05;margin-bottom:10px;position:relative;z-index:1;}
+.hero h1 em{font-style:normal;border-bottom:5px solid var(--green);}
+.hero p{color:#aaa;font-size:0.88rem;max-width:480px;line-height:1.65;position:relative;z-index:1;}
+.stats{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;position:relative;z-index:1;}
+.stt{background:#1a1a1a;border:2px solid #2a2a2a;border-radius:8px;padding:10px 16px;text-align:center;}
+.stn{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--green);display:block;}
+.stl{font-size:9px;color:#777;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;}
+
+/* ── CATEGORY SECTIONS ── */
+.content{padding:24px 32px 60px;max-width:900px;}
+.cat-section{margin-bottom:32px;}
+.cat-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.cat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;border:2px solid var(--black);flex-shrink:0;}
+.cat-name{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;}
+.cat-desc{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+.cat-divider{height:2px;background:var(--black);margin-bottom:14px;border-radius:2px;}
+
+/* ── TOPIC CARDS ── */
+.topic-card{background:var(--white);border:2px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+.topic-card.open{border-color:var(--black);box-shadow:4px 4px 0 var(--black);}
+.topic-card.done-card{border-color:var(--green);}
+.tc-head{padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;background:var(--white);transition:background .15s;}
+.tc-head:hover{background:#fafaf7;}
+.tc-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;border:2px solid var(--black);flex-shrink:0;}
+.tc-meta{flex:1;min-width:0;}
+.tc-title{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:800;color:var(--ink);line-height:1.2;}
+.tc-sub{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px;text-transform:uppercase;}
+.tc-badges{display:flex;gap:5px;align-items:center;flex-shrink:0;}
+.bdg{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;text-transform:uppercase;border:2px solid transparent;}
+.bdg-xp{background:#f0f0f0;color:#555;border-color:#ddd;}
+.bdg-done{background:#dbfff0;color:#006635;border-color:var(--green);display:none;}
+.chevron{color:var(--muted);font-size:0.8rem;transition:transform .3s;flex-shrink:0;}
+.topic-card.open .chevron{transform:rotate(180deg);}
+.tc-body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.4,0,.2,1);border-top:0 solid var(--border);}
+.topic-card.open .tc-body{max-height:9000px;border-top-width:2px;}
+.tc-inner{padding:22px 20px;}
+
+/* ── SUBTOPIC TABS ── */
+.tab-bar{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;}
+.tab{padding:6px 14px;border-radius:6px;border:2px solid var(--border);background:var(--bg);font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+.tab:hover{border-color:#aaa;color:var(--ink);}
+.tab.active-tab{background:var(--black);color:#fff;border-color:var(--black);}
+.tab-panel{display:none;}
+.tab-panel.show{display:block;}
+
+/* ── INNER CONTENT ── */
+.slabel{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:20px 0 8px;border-left:3px solid var(--orange);padding-left:9px;}
+.slabel:first-child{margin-top:0;}
+.pill{background:#fffbeb;border:2px solid var(--yellow);border-radius:9px;padding:12px 16px;font-size:0.88rem;line-height:1.65;color:#444;margin-bottom:16px;}
+.pill strong{color:var(--ink);}
+.pts{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:6px;}
+.pts li{display:flex;gap:9px;align-items:flex-start;font-size:0.86rem;line-height:1.65;color:#333;background:#fafaf7;border:1px solid var(--border);border-radius:7px;padding:9px 13px;}
+.pts li::before{content:'→';color:var(--orange);font-weight:700;font-family:'IBM Plex Mono',monospace;flex-shrink:0;margin-top:1px;}
+.pts li strong{color:var(--ink);}
+.pts li .t{color:var(--blue);font-weight:600;}
+.tbl-w{overflow-x:auto;margin:10px 0;border-radius:8px;border:2px solid var(--black);overflow:hidden;}
+.tbl{width:100%;border-collapse:collapse;font-size:0.8rem;}
+.tbl th{background:var(--black);color:#fff;padding:8px 12px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.5px;}
+.tbl td{padding:8px 12px;border-bottom:1px solid var(--border);color:#333;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:nth-child(even) td{background:#fafaf7;}
+.code{background:#1a1a1a;border-radius:8px;padding:13px 15px;font-family:'IBM Plex Mono',monospace;font-size:0.75rem;color:#e0e0e0;overflow-x:auto;white-space:pre;line-height:1.8;margin:9px 0;border:2px solid var(--black);}
+.kw{color:#ff79c6;}.fn{color:#8be9fd;}.str{color:#f1fa8c;}.cmt{color:#666;}.op{color:#50fa7b;}.num{color:#bd93f9;}
+.ci{background:#f0f0ee;padding:1px 6px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:0.78rem;border:1px solid var(--border);}
+.hbox{display:flex;gap:11px;background:var(--black);color:#fff;border-radius:9px;padding:13px 15px;margin:14px 0;align-items:flex-start;}
+.hbox .hi{font-size:1.2rem;flex-shrink:0;margin-top:1px;}
+.hb-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--green);margin-bottom:4px;}
+.hb-txt{font-size:0.84rem;line-height:1.65;color:#ccc;}
+
+/* RA grid */
+.ra-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0;}
+@media(max-width:580px){.ra-grid{grid-template-columns:1fr;}}
+.rao{background:var(--bg);border:2px solid var(--border);border-radius:9px;padding:12px 13px;transition:border-color .2s,transform .15s;}
+.rao:hover{border-color:var(--black);transform:translateY(-2px);}
+.ra-sym{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--orange);line-height:1;}
+.ra-nm{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;color:var(--ink);margin:3px 0 2px;text-transform:uppercase;}
+.ra-nt{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--blue);background:#e8f0ff;padding:3px 7px;border-radius:3px;display:inline-block;margin:3px 0;border:1px solid #c5d5ff;}
+.ra-d{font-size:0.78rem;color:#555;margin-top:5px;line-height:1.5;}
+.ra-sq{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:#888;margin-top:5px;background:#eee;padding:3px 7px;border-radius:3px;}
+
+/* ER diagram */
+.er-d{display:flex;flex-wrap:wrap;align-items:center;gap:7px;background:#f9f9f6;border:2px solid var(--border);border-radius:9px;padding:12px;margin:10px 0;}
+.er-e{background:var(--white);border:2px solid var(--black);border-radius:6px;padding:9px 12px;font-size:0.76rem;text-align:center;min-width:105px;}
+.er-e .en{font-family:'Syne',sans-serif;font-weight:800;font-size:0.78rem;color:var(--blue);display:block;}
+.er-e .ea{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);margin-top:3px;line-height:1.7;}
+.er-r{background:var(--yellow);border:2px solid var(--black);padding:7px 10px;font-size:0.72rem;font-family:'IBM Plex Mono',monospace;font-weight:700;text-align:center;white-space:nowrap;border-radius:4px;}
+
+/* YT */
+.yt-sec{margin-top:20px;border-top:2px solid var(--border);padding-top:16px;}
+.yt-hdr{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:9px;font-weight:700;}
+.yt-a{display:flex;align-items:center;gap:10px;background:#fff8f6;border:2px solid #ffd4c8;border-radius:7px;padding:9px 12px;margin:6px 0;text-decoration:none;color:var(--ink);transition:all .15s;font-size:0.82rem;}
+.yt-a:hover{border-color:var(--orange);background:#fff2ec;transform:translateX(3px);}
+.yt-pl{width:28px;height:28px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.72rem;flex-shrink:0;border:2px solid var(--black);}
+.yt-nm{font-weight:600;color:var(--ink);}
+.yt-ch{font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:1px;}
+
+/* Done row */
+.done-row{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:2px solid var(--border);gap:10px;flex-wrap:wrap;}
+.done-btn{display:inline-flex;align-items:center;gap:7px;background:var(--green);color:var(--black);border:2px solid var(--black);border-radius:7px;padding:9px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;box-shadow:3px 3px 0 var(--black);}
+.done-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--black);}
+.done-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--black);}
+.done-btn:disabled{background:#c8f5e2;cursor:default;transform:none;box-shadow:none;border-color:#aaa;color:#555;}
+.xp-msg{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--green);font-weight:700;}
+
+/* ── QUIZ ── */
+.quiz-btn{display:inline-flex;align-items:center;gap:7px;background:var(--blue);color:#fff;border:2px solid var(--black);border-radius:7px;padding:9px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--black);transition:all .15s;margin-top:12px;}
+.quiz-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--black);}
+.quiz-wrap{margin-top:16px;border:2px solid var(--black);border-radius:10px;overflow:hidden;display:none;}
+.quiz-wrap.show{display:block;}
+.quiz-header{background:var(--black);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;}
+.quiz-header span{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;}
+.quiz-progress{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#888;}
+.quiz-q-wrap{padding:18px;}
+.quiz-q{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--ink);margin-bottom:14px;line-height:1.4;}
+.quiz-q .qnum{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:1px;}
+.quiz-opts{display:flex;flex-direction:column;gap:8px;}
+.qopt{background:var(--bg);border:2px solid var(--border);border-radius:8px;padding:11px 15px;cursor:pointer;font-size:0.86rem;transition:all .15s;display:flex;align-items:center;gap:10px;}
+.qopt:hover:not(.answered){border-color:var(--black);background:#f0f0ec;}
+.qopt .optkey{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;width:22px;height:22px;background:#e0e0e0;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s;}
+.qopt.correct{border-color:var(--green);background:#e8fff4;}
+.qopt.correct .optkey{background:var(--green);color:#000;}
+.qopt.wrong{border-color:var(--red);background:#fff0f3;}
+.qopt.wrong .optkey{background:var(--red);color:#fff;}
+.qopt.answered{cursor:default;}
+.quiz-exp{margin-top:12px;background:#fffbeb;border:2px solid var(--yellow);border-radius:8px;padding:10px 14px;font-size:0.83rem;line-height:1.6;display:none;color:#555;}
+.quiz-exp.show{display:block;}
+.quiz-exp strong{color:var(--ink);}
+.quiz-nav{padding:0 18px 18px;display:flex;justify-content:space-between;align-items:center;}
+.qnav-btn{background:var(--black);color:#fff;border:2px solid var(--black);border-radius:7px;padding:8px 16px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;box-shadow:2px 2px 0 #555;transition:all .15s;}
+.qnav-btn:hover{transform:translate(-1px,-1px);}
+.qnav-btn:disabled{background:#ccc;border-color:#ccc;cursor:default;box-shadow:none;transform:none;}
+.quiz-result{padding:24px 20px;text-align:center;display:none;}
+.quiz-result.show{display:block;}
+.qr-score{font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;color:var(--black);display:block;margin-bottom:6px;}
+.qr-msg{font-size:0.9rem;color:var(--muted);margin-bottom:16px;}
+.qr-breakdown{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;}
+.qr-chip{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;padding:5px 12px;border-radius:5px;border:2px solid var(--black);}
+.qr-chip.c{background:#dbfff0;color:#006635;border-color:var(--green);}
+.qr-chip.w{background:#ffe0e6;color:#b00020;border-color:var(--red);}
+.retry-btn{background:var(--orange);color:#fff;border:2px solid var(--black);border-radius:7px;padding:9px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--black);transition:all .15s;}
+.retry-btn:hover{transform:translate(-1px,-1px);}
+
+/* cat color strips */
+.cc-concepts{--cc:var(--blue);}
+.cc-models{--cc:var(--pink);}
+.cc-er{--cc:var(--green);}
+.cc-queries{--cc:var(--orange);}
+.cc-design{--cc:var(--red);}
+.cat-divider{background:var(--cc,var(--black));}
+
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
+.pop{animation:pop .3s ease;}
+
+@media(max-width:768px){
+  #sb{transform:translateX(-100%);}
+  #sb.open{transform:translateX(0);}
+  #main{margin-left:0;}
+  .content{padding:16px 14px 40px;}
+  .hero{padding:24px 16px 26px;}
+  .topbar{padding:10px 14px;}
+  .mbtn{display:block;}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside id="sb">
+  <div class="sb-brand">
+    <div class="sb-tag">🚨 Exam Prep</div>
+    <div class="sb-title">DBMS<br>Crash Course</div>
+    <div class="sb-sub">21CSC205P · Unit I + II</div>
+  </div>
+  <div class="xp-box">
+    <div class="xp-top"><span>🔥 XP</span><b id="xpTxt">0 / 1000 XP</b></div>
+    <div class="xp-rail"><div class="xp-fill" id="xpBar"></div></div>
+  </div>
+  <div id="sbNav"></div>
+</aside>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <div class="tb-left"><b id="curTopic">Start with any topic below ↓</b></div>
+    <div class="tb-right">
+      <div class="chip chip-y" id="streakChip">⚡ 0 done</div>
+      <div class="chip chip-g" id="quizChip">🧠 0 quizzed</div>
+      <button class="mbtn" onclick="document.getElementById('sb').classList.toggle('open')">☰</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="h-tag">🚨 Test Tomorrow</div>
+    <h1>Learn DBMS<br><em>the fun way</em></h1>
+
+    <div class="stats">
+      <div class="stt"><span class="stn">12</span><span class="stl">Topics</span></div>
+      <div class="stt"><span class="stn">5</span><span class="stl">Categories</span></div>
+      <div class="stt"><span class="stn" id="dnStat">0</span><span class="stl">Done</span></div>
+      <div class="stt"><span class="stn" id="qzStat">0</span><span class="stl">Quizzes</span></div>
+    </div>
+  </div>
+
+  <div class="content" id="contentEl"></div>
+</div>
+
+<script>
+// ─────────────── DATA ───────────────
+const CATS = [
+  {
+    id:'concepts', icon:'🧠', bg:'#e3f2fd', name:'Core Concepts',
+    desc:'Architecture, abstraction, need of DBMS, terminologies',
+    color:'#0057ff',
+    topics:[
+      {
+        id:'arch', icon:'🏗️', bg:'#e8f4ff', title:'Database Architecture', xp:80,
+        tabs:['Overview','3-Level Abstraction','Data Independence','Users'],
+        content:{
+          'Overview':`
+<div class="pill">A DBMS has <strong>3 main components</strong> that together handle all database operations. Know each one and what it does.</div>
+<div class="slabel">The 3 Components</div>
+<ul class="pts">
+<li><strong>Query Processor</strong> — Brain of DBMS. Takes your SQL → compiles it (DML compiler) → optimizes it (query optimizer) → executes it.</li>
+<li><strong>Storage Manager</strong> — Middleman between disk and queries. Handles authorization, transactions, buffer management, file management. Also called Database Control System.</li>
+<li><strong>Disk Storage</strong> — Physical layer. Stores: data files, data dictionary (schema/metadata), indexes, statistical data, log files.</li>
+</ul>`,
+          '3-Level Abstraction':`
+<div class="pill">3 levels hide complexity. Each level serves a different audience. This is called the <strong>ANSI/SPARC Architecture (1975)</strong>.</div>
+<div class="tbl-w"><table class="tbl"><tr><th>Level</th><th>AKA</th><th>Describes</th><th>Who Uses It</th></tr>
+<tr><td><strong>Physical</strong></td><td>Internal</td><td>HOW data is stored (blocks, bytes, files, indexes)</td><td>System engineers</td></tr>
+<tr><td><strong>Conceptual</strong></td><td>Logical</td><td>WHAT data exists + relationships between entities</td><td>SQL devs, DBAs</td></tr>
+<tr><td><strong>View</strong></td><td>External</td><td>What each specific user/app sees (custom view)</td><td>End users, apps</td></tr>
+</table></div>`,
+          'Data Independence':`
+<div class="pill"><strong>Data Independence</strong> = ability to change one level without affecting others. Exists because of the 3-level abstraction.</div>
+<ul class="pts">
+<li><strong>Physical Independence</strong> — Change how data is stored on disk (move HDD→SSD, change file format) without touching the logical schema. <span class="t">Easier to achieve.</span></li>
+<li><strong>Logical Independence</strong> — Add/rename tables or columns without breaking user applications. <span class="t">Harder to achieve.</span></li>
+</ul>
+<div class="hbox"><div class="hi">💡</div><div><div class="hb-lbl">Key insight</div><div class="hb-txt">Physical independence protects the conceptual level from changes below. Logical independence protects the view level from changes in the middle.</div></div></div>`,
+          'Users':`
+<div class="slabel">4 Types of Database Users</div>
+<ul class="pts">
+<li><strong>Naive Users</strong> — Zero DBMS knowledge. Use apps built on top of DB (banking app, Instagram). Interact through forms, not SQL.</li>
+<li><strong>Application Programmers</strong> — Write code (Java, Python) that interacts with the DB using SQL queries.</li>
+<li><strong>Sophisticated Users</strong> — Write their own queries directly. Analysts, data scientists, power users.</li>
+<li><strong>DBA (Database Administrator)</strong> — Super user. Creates and manages users, defines schema, handles security, backup, recovery.</li>
+</ul>`
+        },
+        quiz:[
+          {q:"What component of DBMS optimizes and executes SQL queries?",opts:["Storage Manager","Query Processor","Disk Storage","DML Compiler"],ans:1,exp:"The Query Processor handles parsing (DML compiler), optimization (query optimizer), and execution of SQL queries."},
+          {q:"Which level of abstraction describes HOW data is physically stored on disk?",opts:["View Level","Conceptual Level","Physical Level","Schema Level"],ans:2,exp:"The Physical (Internal) level describes actual storage details — file formats, B-trees, disk blocks."},
+          {q:"What is Logical Data Independence?",opts:["Changing disk format without affecting queries","Changing schema without breaking user apps","Moving data between servers","Encrypting stored data"],ans:1,exp:"Logical independence = change conceptual schema (add/rename tables) without affecting external views or applications."},
+          {q:"A bank teller uses an app that shows only customer info — not internal IDs. Which level is this?",opts:["Physical Level","Conceptual Level","View Level","Storage Level"],ans:2,exp:"The View (External) level provides customized, user-specific subsets of the full database."},
+          {q:"Who is the 'super user' responsible for defining schema and managing all DB users?",opts:["Application Programmer","Naive User","Sophisticated User","DBA"],ans:3,exp:"The Database Administrator (DBA) has full control over schema definition, user management, security, and backup."}
+        ]
+      },
+      {
+        id:'need', icon:'❓', bg:'#fff3e0', title:'Need of DBMS & File Systems', xp:80,
+        tabs:['File System Problems','What DBMS Solves'],
+        content:{
+          'File System Problems':`
+<div class="pill">Before DBMS, data was in plain flat files — like .txt or .csv. Each department managed its own files. This caused 9 serious problems.</div>
+<div class="slabel">9 Problems</div>
+<ul class="pts">
+<li><strong>Data Redundancy</strong> — Same data stored in multiple department files. Wastes space.</li>
+<li><strong>Data Inconsistency</strong> — Update one file, others don't update. Different depts have different versions of truth.</li>
+<li><strong>Limited Sharing</strong> — Each dept owns its files. Cross-department access is painful.</li>
+<li><strong>Data Dependence</strong> — Programs hardcoded to file structure. Change format → rewrite all programs.</li>
+<li><strong>No Data Integrity</strong> — No validation rules. Someone enters age = -500 and it saves.</li>
+<li><strong>Poor Security</strong> — No role-based access control. Anyone can read/write.</li>
+<li><strong>No Concurrency Control</strong> — Two users edit same file simultaneously → data corruption.</li>
+<li><strong>Scalability Issues</strong> — Performance tanks as files grow large.</li>
+<li><strong>No Query Language</strong> — Want one specific record? Write custom search code every time.</li>
+</ul>
+<div class="hbox"><div class="hi">💡</div><div><div class="hb-lbl">Exam Tip</div><div class="hb-txt">File Processing System and "Need of DBMS" are the SAME answer from opposite perspectives. Learn the 9 problems once, use them for both questions.</div></div></div>`,
+          'What DBMS Solves':`
+<div class="slabel">DBMS Solutions</div>
+<ul class="pts">
+<li>Centralized storage → <strong>eliminates redundancy</strong></li>
+<li>Enforced constraints → <strong>data integrity guaranteed</strong></li>
+<li>Transaction management → <strong>concurrency control + crash recovery</strong></li>
+<li>Role-based access → <strong>fine-grained security</strong></li>
+<li>SQL → <strong>powerful queries in seconds</strong></li>
+<li>Schema separation → <strong>data independence</strong></li>
+<li>Less development time, uniform data administration</li>
+</ul>
+<div class="hbox"><div class="hi">🎯</div><div><div class="hb-lbl">One-liner Answer</div><div class="hb-txt">"DBMS is needed to overcome the 9 pitfalls of file processing systems — providing centralized, consistent, secure, and queryable data management."</div></div></div>`
+        },
+        quiz:[
+          {q:"Which file system problem causes the same data to be stored in multiple places?",opts:["Data Inconsistency","Data Redundancy","Limited Sharing","Data Dependence"],ans:1,exp:"Data Redundancy = same data duplicated across multiple files/departments, wasting space and causing sync issues."},
+          {q:"If changing a file format forces you to rewrite all programs that use it, that's called:",opts:["Data Inconsistency","Scalability Issue","Data Dependence","Concurrency Problem"],ans:2,exp:"Data Dependence = programs are tightly coupled to file formats. Any structural change cascades to all programs."},
+          {q:"Two users editing the same file simultaneously causing data corruption is which problem?",opts:["Limited Sharing","Data Inconsistency","No Concurrency Control","No Data Integrity"],ans:2,exp:"No Concurrency Control = file systems lack mechanisms to handle simultaneous access, causing lost updates or corruption."},
+          {q:"Which of these is NOT a problem with file processing systems?",opts:["Data redundancy","SQL query support","Poor security","Data inconsistency"],ans:1,exp:"File systems do NOT have SQL. SQL query support is actually one of the benefits that DBMS provides, not a problem of file systems."},
+          {q:"ACID stands for:",opts:["Access, Control, Index, Data","Atomicity, Consistency, Isolation, Durability","Abstraction, Concurrency, Integrity, Dependency","Authorization, Constraint, Integration, Delivery"],ans:1,exp:"ACID = Atomicity (all-or-nothing), Consistency (valid state), Isolation (no interference), Durability (persists after crash)."}
+        ]
+      },
+      {
+        id:'terms', icon:'📖', bg:'#fffbdb', title:'DBMS Terminologies', xp:60,
+        tabs:['Core Terms','Keys','ACID'],
+        content:{
+          'Core Terms':`
+<div class="tbl-w"><table class="tbl"><tr><th>Term</th><th>Meaning</th></tr>
+<tr><td><strong>Data</strong></td><td>Raw facts, no meaning. E.g., "10", "RAM"</td></tr>
+<tr><td><strong>Information</strong></td><td>Data with meaning. E.g., "id=10, name=RAM"</td></tr>
+<tr><td><strong>Database</strong></td><td>Organized collection of related data</td></tr>
+<tr><td><strong>DBMS</strong></td><td>Software interface between user and database</td></tr>
+<tr><td><strong>Table / Relation</strong></td><td>Data organized in rows + columns</td></tr>
+<tr><td><strong>Tuple / Row / Record</strong></td><td>One entry in a table</td></tr>
+<tr><td><strong>Attribute / Column / Field</strong></td><td>One property of an entity</td></tr>
+<tr><td><strong>Schema</strong></td><td>Logical structure / blueprint of the DB</td></tr>
+<tr><td><strong>Instance</strong></td><td>Actual data at a specific point in time (snapshot)</td></tr>
+<tr><td><strong>Domain</strong></td><td>Set of allowed values for an attribute</td></tr>
+<tr><td><strong>DDL</strong></td><td>CREATE, ALTER, DROP — defines structure</td></tr>
+<tr><td><strong>DML</strong></td><td>SELECT, INSERT, UPDATE, DELETE — manipulates data</td></tr>
+</table></div>`,
+          'Keys':`
+<div class="slabel">Key Types</div>
+<ul class="pts">
+<li><strong>Super Key</strong> — Any combination of attributes that uniquely identifies a row. Can have extra attributes.</li>
+<li><strong>Candidate Key</strong> — Minimal super key. No extra attributes. Could serve as primary key.</li>
+<li><strong>Primary Key</strong> — Chosen candidate key. Uniquely identifies each row. <strong>Cannot be NULL.</strong></li>
+<li><strong>Foreign Key</strong> — Column referencing the primary key of another table. Enforces referential integrity.</li>
+<li><strong>Composite Key</strong> — Primary key made of 2+ attributes combined.</li>
+</ul>
+<div class="hbox"><div class="hi">🔑</div><div><div class="hb-lbl">Key Hierarchy</div><div class="hb-txt">Super Key ⊇ Candidate Key ⊆ Primary Key. Every PK is a candidate key. Every candidate key is a super key. Not vice versa.</div></div></div>`,
+          'ACID':`
+<div class="slabel">ACID Properties (Transactions)</div>
+<ul class="pts">
+<li><strong>Atomicity</strong> — All or nothing. If ANY step fails → entire transaction rolls back. No partial changes.</li>
+<li><strong>Consistency</strong> — DB moves from one valid state to another. All rules/constraints always satisfied.</li>
+<li><strong>Isolation</strong> — Concurrent transactions don't see each other's intermediate changes.</li>
+<li><strong>Durability</strong> — Once committed, changes survive even a power failure or crash.</li>
+</ul>`
+        },
+        quiz:[
+          {q:"What is the difference between a Schema and an Instance?",opts:["Schema is the data; instance is the structure","Schema is the structure; instance is the current data","They mean the same thing","Schema is for tables; instance is for rows"],ans:1,exp:"Schema = the design/blueprint (structure). Instance = the actual data at a given point in time (snapshot)."},
+          {q:"Which key can have NULL values?",opts:["Primary Key","Foreign Key","Candidate Key","Super Key"],ans:1,exp:"Foreign keys CAN be NULL (if the relationship is optional). Primary keys can NEVER be NULL."},
+          {q:"What does Atomicity in ACID mean?",opts:["All data is encrypted","Operations are fast","Transaction is all-or-nothing — partial failure = full rollback","Data is consistent after each operation"],ans:2,exp:"Atomicity = indivisible unit. If any part of a transaction fails, ALL changes are rolled back."},
+          {q:"CREATE TABLE and ALTER TABLE are examples of:",opts:["DML commands","DDL commands","DCL commands","TCL commands"],ans:1,exp:"DDL (Data Definition Language) = CREATE, ALTER, DROP. These define the structure of the database."},
+          {q:"A minimal super key with no extra attributes is called:",opts:["Foreign Key","Primary Key","Candidate Key","Composite Key"],ans:2,exp:"Candidate Key = minimal super key. It can uniquely identify rows with no redundant attributes. Primary key is a chosen candidate key."}
+        ]
+      }
+    ]
+  },
+  {
+    id:'models', icon:'🗂️', bg:'#fdf0ff', name:'Data Models',
+    desc:'Hierarchical, Network, Relational, ER, Object-Oriented',
+    color:'#ff3f80',
+    topics:[
+      {
+        id:'datamodels', icon:'🗂️', bg:'#fdf0ff', title:'Types of Data Models', xp:100,
+        tabs:['Overview','Hierarchical & Network','Relational Model'],
+        content:{
+          'Overview':`
+<div class="pill">A data model = blueprint for how the DB is structured. 5 major models exist. <strong>Relational is the standard today.</strong></div>
+<div class="tbl-w"><table class="tbl"><tr><th>Model</th><th>Structure</th><th>Key Feature</th><th>Still Used?</th></tr>
+<tr><td><strong>Hierarchical</strong></td><td>Tree</td><td>One parent per child</td><td>Legacy (IBM IMS)</td></tr>
+<tr><td><strong>Network</strong></td><td>Graph</td><td>Multiple parents allowed</td><td>Legacy (IDMS)</td></tr>
+<tr><td><strong>ER Model</strong></td><td>Entities + Relations</td><td>Design phase only</td><td>Yes (design tool)</td></tr>
+<tr><td><strong>Relational</strong></td><td>Tables</td><td>SQL — king of databases</td><td>Yes (MySQL, Oracle)</td></tr>
+<tr><td><strong>Object-Oriented</strong></td><td>Objects/Classes</td><td>Real-world objects</td><td>Niche (db4o)</td></tr>
+</table></div>`,
+          'Hierarchical & Network':`
+<div class="slabel">Hierarchical Model</div>
+<ul class="pts">
+<li>Organizes data in a <strong>tree structure</strong>. One root, parent-child relationships.</li>
+<li>Each child has exactly <strong>ONE parent</strong>. Supports only 1:M relationships.</li>
+<li>Fast traversal. Simple to understand.</li>
+<li><strong>Deletion Problem:</strong> Delete parent → all children deleted too.</li>
+<li>Cannot represent M:M relationships directly.</li>
+</ul>
+<div class="slabel">Network Model</div>
+<ul class="pts">
+<li>Extension of hierarchical. A node CAN have <strong>multiple parents</strong>.</li>
+<li>Uses pointers and circular linked lists to connect records.</li>
+<li>Supports M:M relationships. More flexible.</li>
+<li><strong>Drawback:</strong> Very complex to design, navigate, and maintain.</li>
+</ul>`,
+          'Relational Model':`
+<div class="pill">The most important model. Everything you write in SQL is based on this model.</div>
+<ul class="pts">
+<li>Data stored in <strong>2D tables</strong> (rows and columns).</li>
+<li>Row = <strong>tuple / record</strong>. Column = <strong>attribute / field</strong>.</li>
+<li>Relationships via <strong>Primary Key → Foreign Key</strong>.</li>
+<li>Simple, scalable, structured. Backed by relational algebra.</li>
+</ul>
+<div class="code"><span class="kw">CREATE TABLE</span> employee (
+  emp_id   <span class="kw">INT</span> <span class="fn">PRIMARY KEY</span>,
+  name     <span class="kw">VARCHAR</span>(<span class="num">50</span>),
+  dept_id  <span class="kw">INT</span> <span class="fn">REFERENCES</span> department(dept_id),
+  salary   <span class="kw">DECIMAL</span>(<span class="num">10,2</span>)
+);
+
+<span class="cmt">-- Insert a row (tuple)</span>
+<span class="kw">INSERT INTO</span> employee <span class="kw">VALUES</span> (<span class="num">1</span>, <span class="str">'Arun'</span>, <span class="num">10</span>, <span class="num">50000</span>);</div>`
+        },
+        quiz:[
+          {q:"In the Hierarchical model, each child node has how many parents?",opts:["Zero","Exactly one","One or more","As many as needed"],ans:1,exp:"Hierarchical model = strict tree structure. Each child has exactly ONE parent, making M:M relationships impossible."},
+          {q:"Which model was designed to overcome the limitations of the hierarchical model by allowing multiple parents?",opts:["Relational Model","Object-Oriented Model","Network Model","ER Model"],ans:2,exp:"Network Model extends hierarchical by allowing nodes to have multiple parents, supporting M:M relationships via pointers."},
+          {q:"In a relational model, a single row in a table is called a:",opts:["Attribute","Relation","Tuple","Domain"],ans:2,exp:"Row = Tuple = Record. Column = Attribute = Field. Table = Relation. These are all equivalent terms."},
+          {q:"Which data model is ONLY used during the database design phase, not for implementation?",opts:["Relational Model","Hierarchical Model","ER Model","Network Model"],ans:2,exp:"ER Model is a conceptual design tool. It's converted into a relational schema for actual implementation."},
+          {q:"What is the main disadvantage of the Relational Model?",opts:["Can't handle M:M relationships","Hardware overheads, not ideal for complex objects","Requires circular linked lists","Only one table allowed"],ans:1,exp:"Relational model's drawbacks include hardware overhead and difficulty representing complex real-world objects compared to OO models."}
+        ]
+      }
+    ]
+  },
+  {
+    id:'er', icon:'📐', bg:'#e8f5e9', name:'ER Diagrams',
+    desc:'Entities, attributes, relationships, Library & Banking ERDs',
+    color:'#00c97a',
+    topics:[
+      {
+        id:'erbasics', icon:'📐', bg:'#e8f5e9', title:'ER Model Basics', xp:80,
+        tabs:['Entities & Attributes','Relationships','Cardinality','Extended ER'],
+        content:{
+          'Entities & Attributes':`
+<div class="pill">ER Model = visual blueprint for database design. Introduced to map real-world problems to database design before implementation.</div>
+<div class="slabel">ER Notation Cheatsheet</div>
+<div class="tbl-w"><table class="tbl"><tr><th>Shape</th><th>Represents</th><th>Example</th></tr>
+<tr><td>Rectangle</td><td>Entity</td><td>STUDENT, FACULTY</td></tr>
+<tr><td>Double Rectangle</td><td>Weak Entity</td><td>DEPENDENT (needs EMPLOYEE)</td></tr>
+<tr><td>Diamond</td><td>Relationship</td><td>ENROLLS, WORKS_FOR</td></tr>
+<tr><td>Double Diamond</td><td>Identifying Relationship</td><td>DEPENDS_ON (for weak entity)</td></tr>
+<tr><td>Oval / Ellipse</td><td>Attribute</td><td>name, age, salary</td></tr>
+<tr><td>Underlined Oval</td><td>Primary Key Attribute</td><td>emp_id, reg_no</td></tr>
+<tr><td>Double Oval</td><td>Multivalued Attribute</td><td>phone_numbers, skills</td></tr>
+<tr><td>Dashed Oval</td><td>Derived Attribute</td><td>age (derived from DOB)</td></tr>
+</table></div>
+<div class="slabel">Attribute Types</div>
+<ul class="pts">
+<li><strong>Simple</strong> — Cannot be divided. E.g., salary, emp_id.</li>
+<li><strong>Composite</strong> — Can be divided into sub-parts. E.g., name → (first_name, last_name).</li>
+<li><strong>Multivalued</strong> — Can have multiple values. E.g., employee can have multiple phone numbers.</li>
+<li><strong>Derived</strong> — Calculated from another attribute. E.g., age from date_of_birth.</li>
+</ul>`,
+          'Relationships':`
+<div class="slabel">Relationship Sets</div>
+<ul class="pts">
+<li>A <strong>relationship</strong> = association among several entities. E.g., faculty "works_for" a department.</li>
+<li>A <strong>relationship set</strong> = collection of relationships of the same type.</li>
+<li>The role of an entity in a relationship is called its <strong>participation</strong>.</li>
+<li>A relationship can have its own attributes (called <strong>descriptive attributes</strong>). E.g., "date" on a counselor relationship.</li>
+</ul>
+<div class="slabel">Participation Constraints</div>
+<ul class="pts">
+<li><strong>Total Participation (double line)</strong> — Every entity MUST participate in at least one relationship. E.g., every student MUST be enrolled in some course.</li>
+<li><strong>Partial Participation (single line)</strong> — Some entities may not participate. E.g., not every faculty MUST counsel a student.</li>
+</ul>`,
+          'Cardinality':`
+<div class="slabel">Mapping Cardinalities</div>
+<ul class="pts">
+<li><strong>1:1 (One-to-One)</strong> — Each entity on side A is related to at most one entity on side B. E.g., one manager manages one department.</li>
+<li><strong>1:M (One-to-Many)</strong> — One entity on A relates to many on B. E.g., one faculty counsels many students.</li>
+<li><strong>M:1 (Many-to-One)</strong> — Many entities on A relate to one on B. E.g., many students belong to one department.</li>
+<li><strong>M:M (Many-to-Many)</strong> — Many on A relate to many on B. E.g., students take many courses; courses have many students.</li>
+</ul>
+<div class="tbl-w"><table class="tbl"><tr><th>Cardinality</th><th>Arrow Type</th><th>Example</th></tr>
+<tr><td>1:1</td><td>→ from both sides</td><td>Manager ↔ Department</td></tr>
+<tr><td>1:M</td><td>→ from 1-side only</td><td>Faculty → Students</td></tr>
+<tr><td>M:M</td><td>— on both sides</td><td>Student — Course</td></tr>
+</table></div>`,
+          'Extended ER':`
+<div class="slabel">Specialization (Top-Down)</div>
+<ul class="pts">
+<li>Refine an entity into sub-entities. PERSON → EMPLOYEE, STUDENT.</li>
+<li>Sub-entities inherit all attributes of the parent (attribute inheritance).</li>
+<li><strong>Disjoint:</strong> An entity belongs to at most one sub-entity.</li>
+<li><strong>Overlapping:</strong> An entity can belong to multiple sub-entities.</li>
+</ul>
+<div class="slabel">Generalization (Bottom-Up)</div>
+<ul class="pts">
+<li>Combine multiple entities that share attributes into a higher-level entity.</li>
+<li>FACULTY + SECRETARY → EMPLOYEE (because both share name, salary).</li>
+</ul>
+<div class="slabel">Aggregation</div>
+<ul class="pts">
+<li>Treats a relationship as a higher-level entity to allow relationships between relationships.</li>
+<li>Used when a relationship itself needs to participate in another relationship.</li>
+</ul>`
+        },
+        quiz:[
+          {q:"What shape represents a WEAK ENTITY in an ER diagram?",opts:["Single Rectangle","Diamond","Double Rectangle","Double Oval"],ans:2,exp:"A weak entity (one that cannot exist without another entity) is shown with a double rectangle. E.g., DEPENDENT only exists with EMPLOYEE."},
+          {q:"An employee with multiple phone numbers is an example of which attribute type?",opts:["Derived","Composite","Simple","Multivalued"],ans:3,exp:"Multivalued attribute = an attribute that can hold multiple values. Shown with a double oval in ER diagrams."},
+          {q:"If every student MUST be enrolled in at least one course, this is called:",opts:["Partial Participation","Total Participation","1:M Cardinality","Aggregation"],ans:1,exp:"Total Participation = every entity in the set must appear in at least one relationship. Shown with double line."},
+          {q:"Which cardinality means ONE entity from side A is associated with MANY from side B?",opts:["M:M","1:1","M:1","1:M"],ans:3,exp:"1:M = one-to-many. E.g., one teacher teaches many students, but each student has one teacher in that relationship."},
+          {q:"Combining FACULTY and SECRETARY into EMPLOYEE (because they share common attributes) is called:",opts:["Specialization","Aggregation","Generalization","Decomposition"],ans:2,exp:"Generalization = bottom-up design. Identifying common features among multiple entities and creating a higher-level entity."}
+        ]
+      },
+      {
+        id:'libraryER', icon:'📚', bg:'#e8f5e9', title:'ER Diagram — Library System', xp:100,
+        tabs:['Entities & Relations','SQL Tables'],
+        content:{
+          'Entities & Relations':`
+<div class="pill">Library Management System — 4 core entities. The M:M relationship between MEMBER and BOOK requires a junction table.</div>
+<div class="er-d">
+<div class="er-e"><span class="en">📚 BOOK</span><span class="ea"><u>book_id</u><br>title, author<br>ISBN, copies</span></div>
+<div class="er-r">BORROWS<br><small>M:M</small></div>
+<div class="er-e"><span class="en">👤 MEMBER</span><span class="ea"><u>member_id</u><br>name, email<br>join_date</span></div>
+</div>
+<div class="er-d">
+<div class="er-e"><span class="en">👨‍💼 LIBRARIAN</span><span class="ea"><u>staff_id</u><br>name, salary</span></div>
+<div class="er-r">ISSUES<br><small>1:M</small></div>
+<div class="er-e"><span class="en">📋 TRANSACTION</span><span class="ea"><u>trans_id</u><br>issue_date<br>return_date, fine</span></div>
+</div>
+<div class="slabel">Cardinalities</div>
+<ul class="pts">
+<li><strong>MEMBER ↔ BOOK (BORROWS)</strong> — M:M. A member borrows many books; a book can be borrowed by many members over time.</li>
+<li><strong>LIBRARIAN → TRANSACTION (ISSUES)</strong> — 1:M. One librarian processes many transactions.</li>
+<li><strong>BOOK ↔ CATEGORY</strong> — M:1. Many books belong to one category.</li>
+<li><strong>TRANSACTION involves MEMBER and BOOK</strong> — stores issue_date, return_date, fine as descriptive attributes.</li>
+</ul>`,
+          'SQL Tables':`
+<div class="code"><span class="kw">CREATE TABLE</span> book (
+  book_id    <span class="kw">INT</span> <span class="fn">PRIMARY KEY</span>,
+  title      <span class="kw">VARCHAR</span>(<span class="num">100</span>),
+  author     <span class="kw">VARCHAR</span>(<span class="num">50</span>),
+  copies     <span class="kw">INT</span> <span class="fn">DEFAULT</span> <span class="num">1</span>
+);
+
+<span class="kw">CREATE TABLE</span> member (
+  member_id  <span class="kw">INT</span> <span class="fn">PRIMARY KEY</span>,
+  name       <span class="kw">VARCHAR</span>(<span class="num">50</span>),
+  email      <span class="kw">VARCHAR</span>(<span class="num">100</span>)
+);
+
+<span class="cmt">-- M:M → Junction Table</span>
+<span class="kw">CREATE TABLE</span> borrow (
+  borrow_id   <span class="kw">INT</span> <span class="fn">PRIMARY KEY</span>,
+  member_id   <span class="kw">INT</span> <span class="fn">REFERENCES</span> member(member_id),
+  book_id     <span class="kw">INT</span> <span class="fn">REFERENCES</span> book(book_id),
+  issue_date  <span class="kw">DATE</span>,
+  return_date <span class="kw">DATE</span>,
+  fine        <span class="kw">DECIMAL</span>(<span class="num">6,2</span>) <span class="fn">DEFAULT</span> <span class="num">0.00</span>
+);
+
+<span class="cmt">-- Insert sample data</span>
+<span class="kw">INSERT INTO</span> book <span class="kw">VALUES</span> (<span class="num">1</span>, <span class="str">'DBMS Concepts'</span>, <span class="str">'Silberschatz'</span>, <span class="num">5</span>);
+<span class="kw">INSERT INTO</span> member <span class="kw">VALUES</span> (<span class="num">101</span>, <span class="str">'Arjun'</span>, <span class="str">'arjun@mail.com'</span>);
+<span class="kw">INSERT INTO</span> borrow <span class="kw">VALUES</span> (<span class="num">1001</span>, <span class="num">101</span>, <span class="num">1</span>, <span class="str">'2024-01-10'</span>, <span class="str">'2024-01-24'</span>, <span class="num">0</span>);</div>`
+        },
+        quiz:[
+          {q:"In a library system, the relationship between MEMBER and BOOK (borrow) is:",opts:["1:1","1:M","M:1","M:M"],ans:3,exp:"M:M because one member can borrow many books, and one book can be borrowed by many different members over time."},
+          {q:"When an M:M relationship is converted to SQL tables, it becomes:",opts:["A single table with NULLs","Two separate tables","A junction/bridge table","A view"],ans:2,exp:"M:M relationships need a junction table (also called bridge or associative table) that holds foreign keys to both related tables."},
+          {q:"Where should attributes like issue_date and fine be stored?",opts:["In the BOOK table","In the MEMBER table","In the BORROW junction table","In a separate table"],ans:2,exp:"Attributes describing the relationship (not the entity) go in the junction table. issue_date and fine describe the borrowing event."},
+          {q:"TRANSACTION is a weak entity that depends on LIBRARIAN. If the librarian is deleted, what happens?",opts:["Nothing happens","Transaction becomes independent","Transaction records are lost","Transaction moves to another librarian"],ans:2,exp:"Weak entities depend on their parent — deleting the parent without proper cascading rules would lose the dependent records."},
+          {q:"The LIBRARIAN to TRANSACTION relationship is 1:M, meaning:",opts:["One transaction per librarian","Many librarians per transaction","One librarian handles many transactions","Many librarians handle one transaction"],ans:2,exp:"1:M = one librarian manages many transactions. The foreign key (staff_id) lives in the TRANSACTION table."}
+        ]
+      },
+      {
+        id:'bankingER', icon:'🏦', bg:'#e3f2fd', title:'ER Diagram — Banking System', xp:100,
+        tabs:['The 6 Entities','SQL Tables','ER Design Issues'],
+        content:{
+          'The 6 Entities':`
+<div class="pill">The banking DB from your slides uses exactly <strong>6 entities</strong>. This is a classic exam question — know them cold.</div>
+<div class="er-d">
+<div class="er-e"><span class="en">🏦 BRANCH</span><span class="ea"><u>branch_name</u><br>branch_city<br>assets</span></div>
+<div class="er-e"><span class="en">👤 CUSTOMER</span><span class="ea"><u>customer_name</u><br>customer_street<br>customer_city</span></div>
+<div class="er-e"><span class="en">💰 ACCOUNT</span><span class="ea"><u>account_number</u><br>branch_name<br>balance</span></div>
+<div class="er-e"><span class="en">📋 LOAN</span><span class="ea"><u>loan_number</u><br>branch_name<br>amount</span></div>
+<div class="er-e"><span class="en">🔗 DEPOSITOR</span><span class="ea">customer_name<br>account_number</span></div>
+<div class="er-e"><span class="en">🤝 BORROWER</span><span class="ea">customer_name<br>loan_number</span></div>
+</div>
+<div class="slabel">Key Relationships</div>
+<ul class="pts">
+<li><strong>CUSTOMER ↔ ACCOUNT (via DEPOSITOR)</strong> — M:M. One customer has many accounts; one account can have multiple owners (joint accounts).</li>
+<li><strong>CUSTOMER ↔ LOAN (via BORROWER)</strong> — M:M. One customer can take many loans; a loan can have multiple co-borrowers.</li>
+<li><strong>BRANCH → ACCOUNT</strong> — 1:M. One branch holds many accounts.</li>
+<li><strong>BRANCH → LOAN</strong> — 1:M. One branch issues many loans.</li>
+</ul>`,
+          'SQL Tables':`
+<div class="code"><span class="kw">CREATE TABLE</span> branch (
+  branch_name <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="fn">PRIMARY KEY</span>,
+  branch_city <span class="kw">VARCHAR</span>(<span class="num">50</span>),
+  assets      <span class="kw">DECIMAL</span>(<span class="num">15,2</span>)
+);
+<span class="kw">CREATE TABLE</span> customer (
+  customer_name   <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="fn">PRIMARY KEY</span>,
+  customer_street <span class="kw">VARCHAR</span>(<span class="num">100</span>),
+  customer_city   <span class="kw">VARCHAR</span>(<span class="num">50</span>)
+);
+<span class="kw">CREATE TABLE</span> account (
+  account_number <span class="kw">INT</span> <span class="fn">PRIMARY KEY</span>,
+  branch_name    <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="fn">REFERENCES</span> branch,
+  balance        <span class="kw">DECIMAL</span>(<span class="num">12,2</span>)
+);
+<span class="kw">CREATE TABLE</span> loan (
+  loan_number <span class="kw">INT</span> <span class="fn">PRIMARY KEY</span>,
+  branch_name <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="fn">REFERENCES</span> branch,
+  amount      <span class="kw">DECIMAL</span>(<span class="num">12,2</span>)
+);
+<span class="cmt">-- Junction tables for M:M relationships</span>
+<span class="kw">CREATE TABLE</span> depositor (
+  customer_name  <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="fn">REFERENCES</span> customer,
+  account_number <span class="kw">INT</span> <span class="fn">REFERENCES</span> account,
+  <span class="fn">PRIMARY KEY</span>(customer_name, account_number)
+);
+<span class="kw">CREATE TABLE</span> borrower (
+  customer_name <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="fn">REFERENCES</span> customer,
+  loan_number   <span class="kw">INT</span> <span class="fn">REFERENCES</span> loan,
+  <span class="fn">PRIMARY KEY</span>(customer_name, loan_number)
+);</div>`,
+          'ER Design Issues':`
+<div class="slabel">Entity vs Attribute</div>
+<ul class="pts">
+<li>Should "phone" be an attribute of customer, or a separate entity?</li>
+<li>If a customer has <strong>exactly one phone</strong> → attribute is fine.</li>
+<li>If a customer can have <strong>multiple phones</strong> → make phone a separate entity.</li>
+</ul>
+<div class="slabel">Entity vs Relationship</div>
+<ul class="pts">
+<li>If a relationship has <strong>its own attributes</strong> (like a date or amount) → consider making it an entity.</li>
+<li>Example: "enrollment" with grade and date is better as an entity than a pure relationship.</li>
+</ul>
+<div class="slabel">Placement of Relationship Attributes</div>
+<ul class="pts">
+<li>For 1:1 or 1:M relationships, descriptive attributes can move to the entity on the "many" side.</li>
+<li>For M:M, descriptive attributes MUST stay in the relationship/junction table.</li>
+</ul>`
+        },
+        quiz:[
+          {q:"How many core entities are in the Banking ER diagram from your slides?",opts:["4","5","6","8"],ans:2,exp:"6 entities: BRANCH, CUSTOMER, ACCOUNT, LOAN, DEPOSITOR, BORROWER. DEPOSITOR and BORROWER represent the M:M junction relationships."},
+          {q:"Why is the DEPOSITOR table needed between CUSTOMER and ACCOUNT?",opts:["1:1 relationship","1:M relationship","M:M relationship","Weak entity"],ans:2,exp:"Customer-Account is M:M (a customer can have multiple accounts; an account can have multiple owners). M:M needs a junction table."},
+          {q:"If a branch_city needs to be updated, and the old schema (Lending table) stored it with every loan, you'd need to update:",opts:["Just one row","The branch table only","Every row with that branch","The schema definition"],ans:2,exp:"This is the Update Anomaly — in a poorly designed schema, changing branch_city means updating every single row that mentions that branch."},
+          {q:"The BORROWER table has a composite primary key of:",opts:["loan_number only","customer_name only","(customer_name, loan_number)","(branch_name, loan_number)"],ans:2,exp:"Junction tables for M:M relationships use a composite primary key made of both foreign keys: (customer_name, loan_number)."},
+          {q:"If a customer has only one phone number, it should be stored as:",opts:["A separate entity","A multivalued attribute","A simple attribute","A derived attribute"],ans:2,exp:"If cardinality is fixed at one, a simple attribute works. Multiple values → separate entity or multivalued attribute (double oval)."}
+        ]
+      }
+    ]
+  },
+  {
+    id:'queries', icon:'⚙️', bg:'#fff3e0', name:'Relational Algebra & Queries',
+    desc:'RA operators, TRC, DRC, SQL equivalents, practice queries',
+    color:'#ff6b35',
+    topics:[
+      {
+        id:'ra', icon:'⚙️', bg:'#fff3e0', title:'Relational Algebra', xp:120,
+        tabs:['6 Operators','Additional Ops','Banking Queries'],
+        content:{
+          '6 Operators':`
+<div class="pill">Relational Algebra = <strong>procedural</strong> query language. You specify HOW to retrieve data step by step. Foundation of SQL.</div>
+<div class="ra-grid">
+<div class="rao"><div class="ra-sym">σ</div><div class="ra-nm">Select (Sigma)</div><div class="ra-nt">σ condition (R)</div><div class="ra-d">Filters ROWS matching a condition. Like WHERE in SQL.</div><div class="ra-sq">SQL: SELECT * FROM R WHERE condition</div></div>
+<div class="rao"><div class="ra-sym">∏</div><div class="ra-nm">Project (Pi)</div><div class="ra-nt">∏ col1, col2 (R)</div><div class="ra-d">Picks specific COLUMNS. Duplicates auto-removed (set result).</div><div class="ra-sq">SQL: SELECT DISTINCT col1, col2 FROM R</div></div>
+<div class="rao"><div class="ra-sym">∪</div><div class="ra-nm">Union</div><div class="ra-nt">R ∪ S</div><div class="ra-d">All rows from R + S, no duplicates. Both tables must match.</div><div class="ra-sq">SQL: SELECT * FROM R UNION SELECT * FROM S</div></div>
+<div class="rao"><div class="ra-sym">−</div><div class="ra-nm">Set Difference</div><div class="ra-nt">R − S</div><div class="ra-d">Rows in R but NOT in S. Note: A−B ≠ B−A.</div><div class="ra-sq">SQL: SELECT * FROM R EXCEPT SELECT * FROM S</div></div>
+<div class="rao"><div class="ra-sym">×</div><div class="ra-nm">Cartesian Product</div><div class="ra-nt">R × S</div><div class="ra-d">Every row of R paired with every row of S. 3 rows × 4 rows = 12 rows.</div><div class="ra-sq">SQL: SELECT * FROM R, S</div></div>
+<div class="rao"><div class="ra-sym">ρ</div><div class="ra-nm">Rename</div><div class="ra-nt">ρ newName (R)</div><div class="ra-d">Renames a relation. Useful in self-joins or to avoid ambiguity.</div><div class="ra-sq">SQL: SELECT * FROM R AS newName</div></div>
+</div>`,
+          'Additional Ops':`
+<div class="slabel">Natural Join ⋈ (Derived)</div>
+<ul class="pts">
+<li><strong>R ⋈ S</strong> — Joins R and S on matching column names. Removes duplicate columns.</li>
+<li>Equivalent to: <span class="ci">σ common_attr (R × S)</span></li>
+</ul>
+<div class="slabel">Tuple Relational Calculus (TRC)</div>
+<ul class="pts">
+<li><strong>Non-procedural</strong> — Says WHAT, not HOW. Uses set notation.</li>
+<li>Format: <span class="ci">{t | P(t)}</span> — all tuples t where predicate P is true.</li>
+<li>Uses <strong>∃</strong> (there exists) and <strong>∀</strong> (for all) quantifiers.</li>
+</ul>
+<div class="slabel">Domain Relational Calculus (DRC)</div>
+<ul class="pts">
+<li>Column-level variables instead of row-level like TRC.</li>
+<li>Format: <span class="ci">{&lt;x1,...,xn&gt; | P(x1,...,xn)}</span></li>
+<li>Basis for <strong>QBE (Query By Example)</strong> — visual query tool.</li>
+</ul>
+<div class="hbox"><div class="hi">⚡</div><div><div class="hb-lbl">Key Exam Difference</div><div class="hb-txt">Relational Algebra = PROCEDURAL (HOW). TRC / DRC = NON-PROCEDURAL (WHAT). SQL borrows from both.</div></div></div>`,
+          'Banking Queries':`
+<div class="slabel">Practice Queries on Banking DB</div>
+<div class="code"><span class="cmt">-- Schema reminder:</span>
+<span class="cmt">-- loan(loan_number, branch_name, amount)</span>
+<span class="cmt">-- borrower(customer_name, loan_number)</span>
+<span class="cmt">-- account(account_number, branch_name, balance)</span>
+<span class="cmt">-- depositor(customer_name, account_number)</span>
+<span class="cmt">-- branch(branch_name, branch_city, assets)</span>
+
+<span class="cmt">-- 1. Find all loans over $1200</span>
+<span class="op">σ</span> amount>1200 (loan)
+<span class="cmt">-- SQL: SELECT * FROM loan WHERE amount > 1200;</span>
+
+<span class="cmt">-- 2. Get loan_number for loans > $1200</span>
+<span class="op">∏</span> loan_number (<span class="op">σ</span> amount>1200 (loan))
+<span class="cmt">-- SQL: SELECT loan_number FROM loan WHERE amount > 1200;</span>
+
+<span class="cmt">-- 3. Customers with both a loan AND account</span>
+<span class="op">∏</span> customer_name (borrower) <span class="op">∩</span> <span class="op">∏</span> customer_name (depositor)
+
+<span class="cmt">-- 4. Customers with a loan OR account</span>
+<span class="op">∏</span> customer_name (borrower) <span class="op">∪</span> <span class="op">∏</span> customer_name (depositor)
+
+<span class="cmt">-- 5. Customers with loan at Perryridge branch</span>
+<span class="op">∏</span> customer_name (
+  <span class="op">σ</span> branch_name=<span class="str">"Perryridge"</span> (borrower <span class="op">⋈</span> loan)
+)
+
+<span class="cmt">-- 6. TRC: Loans over $1200</span>
+{t | t ∈ loan ∧ t[amount] > 1200}
+
+<span class="cmt">-- 7. TRC: Customers with loans at Perryridge</span>
+{t | ∃s ∈ borrower (t[customer_name] = s[customer_name]
+     ∧ ∃u ∈ loan (u[loan_number] = s[loan_number]
+     ∧ u[branch_name] = "Perryridge"))}</div>`
+        },
+        quiz:[
+          {q:"What does the σ (Sigma) operator do in Relational Algebra?",opts:["Selects specific columns","Filters rows based on a condition","Combines two tables","Renames a relation"],ans:1,exp:"σ (Select/Sigma) filters ROWS. ∏ (Project/Pi) filters COLUMNS. Easy mix-up to watch out for!"},
+          {q:"σ JOB='MANAGER' AND DEPTNO=20 (EMP) returns:",opts:["All managers from EMP","All rows from dept 20","Managers in dept 20 only","Column names JOB and DEPTNO"],ans:2,exp:"σ applies both conditions simultaneously — only rows where job is MANAGER and deptno is 20."},
+          {q:"If table A has 3 rows and table B has 4 rows, A × B produces:",opts:["7 rows","1 row","12 rows","3 or 4 rows"],ans:2,exp:"Cartesian Product combines every row from A with every row from B: 3 × 4 = 12 rows."},
+          {q:"To find customers with loans at Perryridge branch, we need to join:",opts:["loan and branch","borrower and loan","customer and branch","account and depositor"],ans:1,exp:"borrower has customer_name + loan_number. loan has loan_number + branch_name. Join them, then filter by branch."},
+          {q:"TRC (Tuple Relational Calculus) is classified as:",opts:["Procedural","Non-procedural","Semi-procedural","Object-oriented"],ans:1,exp:"TRC is non-procedural — you describe WHAT you want (the predicate), not HOW to get it. Relational Algebra is procedural."}
+        ]
+      }
+    ]
+  },
+  {
+    id:'design', icon:'⚠️', bg:'#fff5f5', name:'DB Design & Pitfalls',
+    desc:'Normalization, design pitfalls, decomposition, case study',
+    color:'#ff2d55',
+    topics:[
+      {
+        id:'pitfalls', icon:'⚠️', bg:'#fff5f5', title:'Pitfalls in Relational DB Design', xp:100,
+        tabs:['The Pitfalls','Normalization','Decomposition'],
+        content:{
+          'The Pitfalls':`
+<div class="pill">A poorly designed relational schema causes data anomalies. Root cause = putting too many unrelated things in one table.</div>
+<div class="slabel">The 2 Core Pitfalls</div>
+<ul class="pts">
+<li><strong>Redundancy</strong> — Same data repeated across many rows. Wastes space. Causes update anomalies.</li>
+<li><strong>Inability to Represent Data</strong> — Some facts can't be stored without NULLs or inserting unrelated data.</li>
+</ul>
+<div class="slabel">Classic Bad Schema</div>
+<div class="code"><span class="cmt">-- BAD: Everything crammed into one table</span>
+Lending(branch_name, branch_city, assets,
+        customer_name, loan_number, amount)
+
+<span class="cmt">-- branch_name, branch_city, assets REPEAT</span>
+<span class="cmt">-- for every single loan at that branch!</span>
+<span class="cmt">-- 100 loans at Perryridge = 100 duplicate rows 😱</span></div>
+<div class="slabel">3 Types of Anomalies</div>
+<ul class="pts">
+<li><strong>Update Anomaly</strong> — Change branch_city in one row but not all 100 → inconsistency. Must update every row.</li>
+<li><strong>Insertion Anomaly</strong> — Can't add a new branch without having a loan first (unnatural dependency).</li>
+<li><strong>Deletion Anomaly</strong> — Delete last loan at a branch → branch info permanently disappears.</li>
+</ul>
+<div class="hbox"><div class="hi">📌</div><div><div class="hb-lbl">The Formula</div><div class="hb-txt">Bad Design → Redundancy → 3 Anomalies (Insert / Update / Delete). Solution = Decompose + Normalize.</div></div></div>`,
+          'Normalization':`
+<div class="pill">Normalization = systematic process to reduce redundancy by splitting tables. Each normal form fixes a specific problem.</div>
+<div class="tbl-w"><table class="tbl"><tr><th>Normal Form</th><th>Rule</th><th>Fixes</th></tr>
+<tr><td><strong>1NF</strong></td><td>Every cell = exactly ONE atomic value. No lists in cells.</td><td>Multi-valued cells</td></tr>
+<tr><td><strong>2NF</strong></td><td>1NF + every non-key attr depends on the FULL primary key.</td><td>Partial dependencies</td></tr>
+<tr><td><strong>3NF</strong></td><td>2NF + no non-key attr depends on another non-key attr.</td><td>Transitive dependencies</td></tr>
+<tr><td><strong>BCNF</strong></td><td>Strictest: for every X→Y, X must be a superkey.</td><td>All remaining anomalies</td></tr>
+</table></div>
+<div class="slabel">Quick Examples</div>
+<ul class="pts">
+<li><strong>1NF violation:</strong> A cell containing "Math, Physics, Chemistry" → split into separate rows.</li>
+<li><strong>2NF violation:</strong> In (StudentID, CourseID, StudentName) — StudentName depends only on StudentID, not the full PK.</li>
+<li><strong>3NF violation:</strong> In (EmpID, DeptID, DeptName) — DeptName depends on DeptID, not directly on EmpID (transitive).</li>
+</ul>`,
+          'Decomposition':`
+<div class="slabel">Rules for Good Decomposition</div>
+<div class="code"><span class="cmt">-- Decompose bad relation R into R1, R2</span>
+<span class="cmt">-- Rule 1: All attributes must be preserved</span>
+R = R1 <span class="op">∪</span> R2
+
+<span class="cmt">-- Rule 2: Must be LOSSLESS-JOIN</span>
+<span class="cmt">-- Joining R1 and R2 back must give original R</span>
+r = <span class="op">Π</span>R1(r) <span class="op">⋈</span> <span class="op">Π</span>R2(r)
+
+<span class="cmt">-- GOOD decomposition of Lending:</span>
+Branch(branch_name, branch_city, assets)
+Customer_Loan(branch_name, customer_name, loan_number, amount)</div>
+<div class="slabel">Lossless vs Lossy</div>
+<ul class="pts">
+<li><strong>Lossless Join:</strong> When you join the two decomposed tables back, you get the exact original table — no spurious rows, no missing rows.</li>
+<li><strong>Lossy Join:</strong> Joining back produces extra or missing rows. This is a BAD decomposition.</li>
+</ul>`
+        },
+        quiz:[
+          {q:"Which anomaly means you can't add a new branch without first having a loan?",opts:["Update Anomaly","Deletion Anomaly","Insertion Anomaly","Redundancy"],ans:2,exp:"Insertion Anomaly = can't insert one fact without being forced to insert another unrelated fact. Classic sign of poor design."},
+          {q:"1NF requires that:",opts:["No partial dependencies exist","Every cell has one atomic value","No transitive dependencies","Primary key is defined"],ans:1,exp:"1NF = First Normal Form. Every attribute must be atomic — each cell holds exactly one value, no lists or multiple values."},
+          {q:"If StudentName depends on StudentID only (not on the full composite PK of StudentID+CourseID), this violates:",opts:["1NF","2NF","3NF","BCNF"],ans:1,exp:"2NF = no partial dependencies. Every non-key attribute must depend on the FULL primary key, not just part of it."},
+          {q:"In (EmpID, DeptID, DeptName), DeptName depends on DeptID which depends on EmpID. This transitive dependency violates:",opts:["1NF","2NF","3NF","BCNF"],ans:2,exp:"3NF = no transitive dependencies. Non-key attributes should depend ONLY on the primary key, not through other non-key attributes."},
+          {q:"A lossless-join decomposition means:",opts:["No data is deleted","Joining decomposed tables back gives the original exactly","The tables are smaller","No foreign keys are needed"],ans:1,exp:"Lossless-join = when you natural join R1 and R2, you get back the original relation r with no extra or missing rows."}
+        ]
+      },
+      {
+        id:'casestudy', icon:'🎓', bg:'#e8f5e9', title:'Case Study: Info System ER Model', xp:80,
+        tabs:['Design Process','University ERD','ER Conversion'],
+        content:{
+          'Design Process':`
+<div class="pill">A University/College Management System is the standard "Information System" case study. Follow these 7 steps every time.</div>
+<div class="slabel">7-Step Process</div>
+<ul class="pts">
+<li><strong>Step 1 — Identify Entities:</strong> Find all nouns in the problem. Student, Faculty, Course, Department, Section.</li>
+<li><strong>Step 2 — Identify Attributes:</strong> What properties does each entity have? Student → reg_no, name, DOB, dept_id.</li>
+<li><strong>Step 3 — Find Primary Keys:</strong> What uniquely identifies each entity? Student → reg_no. Course → course_id.</li>
+<li><strong>Step 4 — Identify Relationships:</strong> Student ENROLLS IN Course. Faculty TEACHES Course. Student ADVISED BY Faculty.</li>
+<li><strong>Step 5 — Determine Cardinality:</strong> 1:1, 1:M, M:M? Student-Course = M:M. Faculty-Department = M:1.</li>
+<li><strong>Step 6 — Draw ER Diagram:</strong> Rectangles, diamonds, ellipses, participation lines.</li>
+<li><strong>Step 7 — Convert to Tables:</strong> Entity → Table. M:M → junction table. PK becomes FK in dependent tables.</li>
+</ul>`,
+          'University ERD':`
+<div class="er-d">
+<div class="er-e"><span class="en">🎓 STUDENT</span><span class="ea"><u>reg_no</u><br>name, DOB<br>dept_id</span></div>
+<div class="er-r">ENROLLS<br><small>M:M</small></div>
+<div class="er-e"><span class="en">📖 COURSE</span><span class="ea"><u>course_id</u><br>title, credits<br>dept_id</span></div>
+<div class="er-r">TEACHES<br><small>M:M</small></div>
+<div class="er-e"><span class="en">👩‍🏫 FACULTY</span><span class="ea"><u>faculty_id</u><br>name, salary<br>dept_id</span></div>
+<div class="er-e"><span class="en">🏢 DEPT</span><span class="ea"><u>dept_id</u><br>dept_name<br>location</span></div>
+</div>
+<div class="slabel">Design Issues Discussed in Slides</div>
+<ul class="pts">
+<li><strong>Entity vs Attribute:</strong> Phone — if a faculty has one phone → attribute. Multiple phones → separate entity.</li>
+<li><strong>Entity vs Relationship:</strong> "Enrollment" with grade/date → better as an entity (registration entity) than a pure relationship.</li>
+<li><strong>Strong vs Weak:</strong> COURSE SECTION is weak — can't exist without the COURSE entity.</li>
+<li><strong>Binary vs Ternary:</strong> Prefer binary. Convert ternary R(A,B,C) → entity E + three binary relationships.</li>
+</ul>`,
+          'ER Conversion':`
+<div class="slabel">Rules for Converting ER → Relational Tables</div>
+<ul class="pts">
+<li><strong>Strong Entity with Simple Attrs</strong> → 1 table. All attrs become columns. PK is key attr.</li>
+<li><strong>Strong Entity with Composite Attrs</strong> → 1 table. Use leaf attrs (not the composite itself).</li>
+<li><strong>Strong Entity with Multivalued Attr</strong> → 2 tables. One for entity, one for (PK + multivalued attr).</li>
+<li><strong>Relationship Set</strong> → 1 table with PKs of both participating entities + descriptive attrs.</li>
+<li><strong>1:M Relationship</strong> → Add FK to the table on the "many" side. No new table needed.</li>
+<li><strong>M:M Relationship</strong> → Always creates a new junction table with composite PK.</li>
+<li><strong>Weak Entity</strong> → Table with its partial key + FK to identifying entity as composite PK.</li>
+</ul>
+<div class="code"><span class="cmt">-- M:M STUDENT-COURSE → Junction Table</span>
+<span class="kw">CREATE TABLE</span> enrollment (
+  reg_no    <span class="kw">INT</span> <span class="fn">REFERENCES</span> student(reg_no),
+  course_id <span class="kw">INT</span> <span class="fn">REFERENCES</span> course(course_id),
+  semester  <span class="kw">VARCHAR</span>(<span class="num">10</span>),
+  grade     <span class="kw">CHAR</span>(<span class="num">2</span>),
+  <span class="fn">PRIMARY KEY</span>(reg_no, course_id, semester)
+);</div>`
+        },
+        quiz:[
+          {q:"In a University system, the relationship between STUDENT and COURSE is:",opts:["1:1","1:M","M:1","M:M"],ans:3,exp:"M:M — one student takes many courses, and one course is taken by many students. Requires a junction table (enrollment)."},
+          {q:"When converting a Strong Entity with a Multivalued Attribute, how many tables are created?",opts:["1","2","3","Depends on number of values"],ans:1,exp:"2 tables: one for the entity itself, and one for (entity_PK + multivalued_attribute). This handles unlimited values."},
+          {q:"A COURSE SECTION that cannot exist without a COURSE is an example of:",opts:["Aggregation","Specialization","Weak Entity","Derived Entity"],ans:2,exp:"Weak Entity = depends on another (strong) entity for existence. Identified by partial key + FK to the identifying entity."},
+          {q:"For a 1:M relationship (e.g., one Faculty, many Students), the correct conversion is:",opts:["Create a new junction table","Add FK to the Faculty table","Add FK to the Student table","No change needed"],ans:2,exp:"In 1:M, the FK goes into the table on the MANY side. Students have faculty_id as FK — no new table needed."},
+          {q:"If 'grade' is an attribute that belongs to the ENROLLMENT relationship (not to STUDENT or COURSE), where should it be stored?",opts:["In the STUDENT table","In the COURSE table","In the ENROLLMENT junction table","In both STUDENT and COURSE"],ans:2,exp:"Descriptive attributes of a relationship must go in the relationship's table. Grade describes the enrollment event, not the student or course alone."}
+        ]
+      }
+    ]
+  }
+];
+
+// ─────────────── QUIZ STATE ───────────────
+const quizState = {}; // topicId → { current, answers, shown }
+let totalDone = 0;
+let totalQuizzed = 0;
+let totalXP = CATS.flatMap(c=>c.topics).reduce((s,t)=>s+t.xp,0);
+let earnedXP = 0;
+
+// ─────────────── BUILD SIDEBAR ───────────────
+const sbNav = document.getElementById('sbNav');
+let topicIdx = 0;
+CATS.forEach(cat => {
+  const catDiv = document.createElement('div');
+  catDiv.innerHTML = `<div class="sb-cat">${cat.icon} ${cat.name}</div>`;
+  sbNav.appendChild(catDiv);
+  cat.topics.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'sb-item'; el.id = `sbi-${t.id}`;
+    el.innerHTML = `<div class="sn">${++topicIdx}</div><div class="st">${t.title}</div><span class="sc">✓</span>`;
+    el.onclick = () => { document.getElementById(`card-${t.id}`).scrollIntoView({behavior:'smooth',block:'start'}); };
+    sbNav.appendChild(el);
+  });
+});
+
+// ─────────────── BUILD MAIN CONTENT ───────────────
+const contentEl = document.getElementById('contentEl');
+CATS.forEach(cat => {
+  const sec = document.createElement('div');
+  sec.className = `cat-section cc-${cat.id}`;
+  sec.id = `cat-${cat.id}`;
+  sec.innerHTML = `
+    <div class="cat-header">
+      <div class="cat-icon" style="background:${cat.bg};color:${cat.color}">${cat.icon}</div>
+      <div>
+        <div class="cat-name">${cat.name}</div>
+        <div class="cat-desc">${cat.desc}</div>
+      </div>
+    </div>
+    <div class="cat-divider"></div>
+  `;
+  cat.topics.forEach(t => {
+    const card = buildCard(t);
+    sec.appendChild(card);
+  });
+  contentEl.appendChild(sec);
+});
+
+function buildCard(t) {
+  const card = document.createElement('div');
+  card.className = 'topic-card'; card.id = `card-${t.id}`;
+
+  const tabsHTML = t.tabs.map((tb,i) =>
+    `<div class="tab ${i===0?'active-tab':''}" onclick="switchTab('${t.id}','${tb}',this)">${tb}</div>`
+  ).join('');
+
+  const panelsHTML = t.tabs.map((tb,i) =>
+    `<div class="tab-panel ${i===0?'show':''}" id="panel-${t.id}-${tb.replace(/\s+/g,'_')}">${t.content[tb]}</div>`
+  ).join('');
+
+  const ytHTML = (t.yt||[]).map(v=>`
+    <a class="yt-a" href="${v.url}" target="_blank" rel="noopener">
+      <div class="yt-pl">▶</div>
+      <div><div class="yt-nm">${v.title}</div><div class="yt-ch">📺 ${v.ch}</div></div>
+      <span style="color:#bbb;font-size:0.75rem;margin-left:auto">↗</span>
+    </a>`).join('');
+
+  const quizHTML = buildQuizHTML(t);
+
+  card.innerHTML = `
+    <div class="tc-head" onclick="toggleCard('${t.id}')">
+      <div class="tc-icon" style="background:${t.bg}">${t.icon}</div>
+      <div class="tc-meta">
+        <div class="tc-title">${t.title}</div>
+        <div class="tc-sub">${t.tabs.length} subtopics · ${t.xp} XP</div>
+      </div>
+      <div class="tc-badges">
+        <span class="bdg bdg-xp">+${t.xp} XP</span>
+        <span class="bdg bdg-done" id="bdone-${t.id}">✓ Done</span>
+      </div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="tc-body" id="body-${t.id}">
+      <div class="tc-inner">
+        <div class="tab-bar">${tabsHTML}</div>
+        <div id="panels-${t.id}">${panelsHTML}</div>
+        ${ytHTML ? `<div class="yt-sec"><div class="yt-hdr">🎥 Watch These</div>${ytHTML}</div>` : ''}
+        ${quizHTML}
+        <div class="done-row">
+          <button class="done-btn" id="dbtn-${t.id}" onclick="markDone('${t.id}',${t.xp})">☐ Mark as Done (+${t.xp} XP)</button>
+          <span class="xp-msg" id="xpmsg-${t.id}"></span>
+        </div>
+      </div>
+    </div>`;
+  return card;
+}
+
+function buildQuizHTML(t) {
+  const qs = t.quiz;
+  if (!qs || !qs.length) return '';
+  quizState[t.id] = { current: 0, answers: new Array(qs.length).fill(-1), scored: 0, finished: false };
+
+  const optsHTML = qs[0].opts.map((o,oi) =>
+    `<div class="qopt" id="opt-${t.id}-0-${oi}" onclick="answerQ('${t.id}',0,${oi})" data-idx="${oi}">
+      <div class="optkey">${['A','B','C','D'][oi]}</div><span>${o}</span>
+    </div>`
+  ).join('');
+
+  return `
+    <button class="quiz-btn" id="qbtn-${t.id}" onclick="toggleQuiz('${t.id}')">🧠 Take Quiz (${qs.length} questions)</button>
+    <div class="quiz-wrap" id="qwrap-${t.id}">
+      <div class="quiz-header">
+        <span>🧠 QUICK QUIZ — ${t.title.toUpperCase()}</span>
+        <span class="quiz-progress" id="qprog-${t.id}">1 / ${qs.length}</span>
+      </div>
+      <div id="qbody-${t.id}">
+        <div class="quiz-q-wrap">
+          <div class="quiz-q"><span class="qnum">Question 1 of ${qs.length}</span>${qs[0].q}</div>
+          <div class="quiz-opts" id="qopts-${t.id}-0">${optsHTML}</div>
+          <div class="quiz-exp" id="qexp-${t.id}-0"><strong>Explanation:</strong> ${qs[0].exp}</div>
+        </div>
+        <div class="quiz-nav">
+          <button class="qnav-btn" id="qprev-${t.id}" onclick="navQ('${t.id}',-1)" disabled>← Prev</button>
+          <button class="qnav-btn" id="qnext-${t.id}" onclick="navQ('${t.id}',1)" disabled>Next →</button>
+        </div>
+      </div>
+      <div class="quiz-result" id="qres-${t.id}">
+        <span class="qr-score" id="qrscore-${t.id}">0/5</span>
+        <div class="qr-msg" id="qrmsg-${t.id}"></div>
+        <div class="qr-breakdown" id="qrbreak-${t.id}"></div>
+        <button class="retry-btn" onclick="retryQuiz('${t.id}')">🔄 Retry Quiz</button>
+      </div>
+    </div>`;
+}
+
+// ─────────────── INTERACTIONS ───────────────
+let activeCard = null;
+function toggleCard(id) {
+  const card = document.getElementById(`card-${id}`);
+  const isOpen = card.classList.contains('open');
+  if (activeCard && activeCard !== id) {
+    document.getElementById(`card-${activeCard}`).classList.remove('open');
+    document.getElementById(`sbi-${activeCard}`).classList.remove('active');
+  }
+  card.classList.toggle('open', !isOpen);
+  document.getElementById(`sbi-${id}`).classList.toggle('active', !isOpen);
+  activeCard = isOpen ? null : id;
+  if (!isOpen) document.getElementById('curTopic').textContent = card.querySelector('.tc-title').textContent;
+}
+
+function switchTab(tid, tabName, el) {
+  el.closest('.tc-inner').querySelectorAll('.tab').forEach(t=>t.classList.remove('active-tab'));
+  el.classList.add('active-tab');
+  document.getElementById(`panels-${tid}`).querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('show'));
+  document.getElementById(`panel-${tid}-${tabName.replace(/\s+/g,'_')}`).classList.add('show');
+}
+
+function toggleQuiz(tid) {
+  const wrap = document.getElementById(`qwrap-${tid}`);
+  wrap.classList.toggle('show');
+}
+
+function answerQ(tid, qIdx, optIdx) {
+  const st = quizState[tid];
+  if (st.answers[qIdx] !== -1) return; // already answered
+  st.answers[qIdx] = optIdx;
+  const qs = CATS.flatMap(c=>c.topics).find(t=>t.id===tid).quiz;
+  const correct = qs[qIdx].ans;
+  const opts = document.querySelectorAll(`#qopts-${tid}-${qIdx} .qopt`);
+  opts.forEach(o => o.classList.add('answered'));
+  opts[correct].classList.add('correct');
+  if (optIdx !== correct) opts[optIdx].classList.add('wrong');
+  document.getElementById(`qexp-${tid}-${qIdx}`).classList.add('show');
+  // Enable next
+  const nextBtn = document.getElementById(`qnext-${tid}`);
+  if (qIdx < qs.length - 1) nextBtn.disabled = false;
+  else { nextBtn.textContent = 'See Results'; nextBtn.disabled = false; }
+  // enable prev if not first
+  if (qIdx > 0) document.getElementById(`qprev-${tid}`).disabled = false;
+  // check if all done
+  if (st.answers.every(a=>a!==-1)) checkQuizDone(tid);
+}
+
+function navQ(tid, dir) {
+  const st = quizState[tid];
+  const qs = CATS.flatMap(c=>c.topics).find(t=>t.id===tid).quiz;
+  const newIdx = st.current + dir;
+  if (newIdx < 0 || newIdx > qs.length) return;
+  if (newIdx === qs.length) { showResult(tid); return; }
+  // Render new question if not yet rendered
+  const panelId = `qopts-${tid}-${newIdx}`;
+  if (!document.getElementById(panelId)) renderQuestion(tid, newIdx);
+  // show/hide
+  document.getElementById(`qbody-${tid}`).innerHTML = renderQHTML(tid, newIdx, qs);
+  st.current = newIdx;
+  document.getElementById(`qprog-${tid}`).textContent = `${newIdx+1} / ${qs.length}`;
+  // restore answered state
+  if (st.answers[newIdx] !== -1) {
+    const correct = qs[newIdx].ans;
+    const answered = st.answers[newIdx];
+    const opts = document.querySelectorAll(`#qopts-${tid}-${newIdx} .qopt`);
+    opts.forEach(o=>o.classList.add('answered'));
+    opts[correct].classList.add('correct');
+    if (answered !== correct) opts[answered].classList.add('wrong');
+    document.getElementById(`qexp-${tid}-${newIdx}`).classList.add('show');
+    document.getElementById(`qnext-${tid}`).disabled = false;
+  }
+  document.getElementById(`qprev-${tid}`).disabled = newIdx === 0;
+}
+
+function renderQHTML(tid, idx, qs) {
+  const q = qs[idx];
+  const optsHTML = q.opts.map((o,oi)=>
+    `<div class="qopt" id="opt-${tid}-${idx}-${oi}" onclick="answerQ('${tid}',${idx},${oi})" data-idx="${oi}">
+      <div class="optkey">${['A','B','C','D'][oi]}</div><span>${o}</span>
+    </div>`).join('');
+  const isLast = idx === qs.length - 1;
+  return `
+    <div class="quiz-q-wrap">
+      <div class="quiz-q"><span class="qnum">Question ${idx+1} of ${qs.length}</span>${q.q}</div>
+      <div class="quiz-opts" id="qopts-${tid}-${idx}">${optsHTML}</div>
+      <div class="quiz-exp" id="qexp-${tid}-${idx}"><strong>Explanation:</strong> ${q.exp}</div>
+    </div>
+    <div class="quiz-nav">
+      <button class="qnav-btn" id="qprev-${tid}" onclick="navQ('${tid}',-1)" ${idx===0?'disabled':''}>← Prev</button>
+      <button class="qnav-btn" id="qnext-${tid}" onclick="navQ('${tid}',1)" disabled>${isLast?'See Results':'Next →'}</button>
+    </div>`;
+}
+
+function checkQuizDone(tid) {
+  const st = quizState[tid];
+  const qs = CATS.flatMap(c=>c.topics).find(t=>t.id===tid).quiz;
+  if (st.answers.every(a=>a!==-1) && !st.finished) {
+    st.finished = true;
+    st.scored = st.answers.filter((a,i)=>a===qs[i].ans).length;
+    totalQuizzed++;
+    document.getElementById('qzStat').textContent = totalQuizzed;
+    document.getElementById('quizChip').textContent = `🧠 ${totalQuizzed} quizzed`;
+  }
+}
+
+function showResult(tid) {
+  const st = quizState[tid];
+  const qs = CATS.flatMap(c=>c.topics).find(t=>t.id===tid).quiz;
+  checkQuizDone(tid);
+  document.getElementById(`qbody-${tid}`).style.display = 'none';
+  const res = document.getElementById(`qres-${tid}`);
+  res.classList.add('show');
+  const score = st.answers.filter((a,i)=>a===qs[i].ans).length;
+  document.getElementById(`qrscore-${tid}`).textContent = `${score}/${qs.length}`;
+  const msgs = ['Keep studying! 📚','Not bad, keep going! 💪','Good effort! 🎯','Great job! 🔥','Perfect score! 🏆'];
+  document.getElementById(`qrmsg-${tid}`).textContent = msgs[Math.min(score, msgs.length-1)];
+  const brk = document.getElementById(`qrbreak-${tid}`);
+  brk.innerHTML = `<span class="qr-chip c">✓ ${score} Correct</span><span class="qr-chip w">✗ ${qs.length-score} Wrong</span>`;
+}
+
+function retryQuiz(tid) {
+  const qs = CATS.flatMap(c=>c.topics).find(t=>t.id===tid).quiz;
+  quizState[tid] = { current: 0, answers: new Array(qs.length).fill(-1), scored: 0, finished: false };
+  document.getElementById(`qbody-${tid}`).style.display = '';
+  document.getElementById(`qbody-${tid}`).innerHTML = renderQHTML(tid, 0, qs);
+  document.getElementById(`qres-${tid}`).classList.remove('show');
+  document.getElementById(`qprog-${tid}`).textContent = `1 / ${qs.length}`;
+}
+
+function markDone(tid, xp) {
+  const btn = document.getElementById(`dbtn-${tid}`);
+  if (btn.disabled) return;
+  btn.textContent = '✓ Completed!'; btn.disabled = true;
+  btn.classList.add('pop'); setTimeout(()=>btn.classList.remove('pop'),300);
+  document.getElementById(`bdone-${tid}`).style.display = 'inline-block';
+  document.getElementById(`xpmsg-${tid}`).textContent = `+${xp} XP!`;
+  document.getElementById(`card-${tid}`).classList.add('done-card');
+  document.getElementById(`sbi-${tid}`).classList.add('done');
+  totalDone++; earnedXP += xp;
+  document.getElementById('dnStat').textContent = totalDone;
+  document.getElementById('streakChip').textContent = `⚡ ${totalDone} done`;
+  const pct = (earnedXP/totalXP*100);
+  document.getElementById('xpBar').style.width = pct+'%';
+  document.getElementById('xpTxt').textContent = `${earnedXP} / ${totalXP} XP`;
+}
+
+// Open first card
+toggleCard(CATS[0].topics[0].id);
+</script>
+</body>
+</html>
